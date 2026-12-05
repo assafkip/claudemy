@@ -50,8 +50,8 @@ def batches(turns):
 
 
 def elevenlabs_parts(turns, tmp, key):
-    voices = {"A": os.environ.get("CLAUDEMY_VOICE_A", "TX3LPaxmHKxFdv7VOQHJ"),
-              "B": os.environ.get("CLAUDEMY_VOICE_B", "cgSgspJ2msm6clMCkdW9")}
+    voices = {"A": os.environ.get("CLAUDEMY_VOICE_A", "ktkP7Nsj67dw2zcplQYt"),
+              "B": os.environ.get("CLAUDEMY_VOICE_B", "g7LVvkPWALzPxOQbF6OE")}
     stability = float(os.environ.get("CLAUDEMY_STABILITY", "0.3"))
     parts = []
     for i, batch in enumerate(batches(turns)):
