@@ -7,7 +7,7 @@ Script format, one turn per line:
 Engine:
 - ElevenLabs Text-to-Dialogue when ELEVENLABS_API_KEY is set. One call per
   batch, not isolated lines glued with silence (isolated lines sound robotic).
-  Defaults: voices Liam + Jessica (energetic; calm voices read as flat),
+  Defaults: voices Lawrence + Jade (energetic; calm voices read as flat),
   stability 0.3, model eleven_v3. Override with CLAUDEMY_VOICE_A,
   CLAUDEMY_VOICE_B, CLAUDEMY_STABILITY.
 - macOS `say` otherwise (free, offline, plainer). Voices CLAUDEMY_SAY_A /

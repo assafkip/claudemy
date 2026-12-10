@@ -425,6 +425,32 @@ class ElevenLabsErrors(unittest.TestCase):
         self.assertIn("invalid_api_key", str(cm.exception))
 
 
+class ElevenLabsDefaultVoices(unittest.TestCase):
+    """With no override, the request carries well-formed voice ids that ElevenLabs has not retired.
+    Liam and Jessica were dropped on 2026-12-31 (PR #19); a default that is empty, malformed or
+    one of those would fail every render for users who never set CLAUDEMY_VOICE_A/B."""
+
+    RETIRED = {"TX3LPaxmHKxFdv7VOQHJ", "cgSgspJ2msm6clMCkdW9"}
+
+    def test_defaults_are_live_ids(self):
+        sent = []
+
+        def fake_urlopen(req, timeout=None):
+            sent.append(json.loads(req.data))
+            return contextlib.nullcontext(io.BytesIO(b"mp3"))
+
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDEMY_VOICE_A", "CLAUDEMY_VOICE_B")}
+        with tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(render_audio.urllib.request, "urlopen", side_effect=fake_urlopen):
+            render_audio.elevenlabs_parts([("A", "Hello"), ("B", "Hi")], Path(td), "sk-test")
+        ids = [turn["voice_id"] for body in sent for turn in body["inputs"]]
+        self.assertEqual(len(ids), 2)
+        self.assertNotEqual(ids[0], ids[1])
+        for vid in ids:
+            self.assertRegex(vid, r"^[A-Za-z0-9]{20}$")
+            self.assertNotIn(vid, self.RETIRED)
+
+
 class Utf8Reading(unittest.TestCase):
     """Pages and feeds are read as UTF-8, as in v0.3.1. One stray byte costs that byte,
     never the page or the feed. Other encodings are a known gap: GitHub issue #6."""
