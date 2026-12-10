@@ -426,13 +426,13 @@ class ElevenLabsErrors(unittest.TestCase):
 
 
 class ElevenLabsDefaultVoices(unittest.TestCase):
-    """With no override, the request carries well-formed voice ids that ElevenLabs has not retired.
-    Liam and Jessica were dropped on 2026-12-31 (PR #19); a default that is empty, malformed or
-    one of those would fail every render for users who never set CLAUDEMY_VOICE_A/B."""
+    """With no override, the request carries two distinct, well-formed voice ids, neither of them
+    the retired Liam or Jessica (ElevenLabs drops those on 2026-12-31, PR #19). This checks shape
+    only: it cannot tell a real id from a made-up one without calling ElevenLabs."""
 
     RETIRED = {"TX3LPaxmHKxFdv7VOQHJ", "cgSgspJ2msm6clMCkdW9"}
 
-    def test_defaults_are_live_ids(self):
+    def test_defaults_are_wellformed_and_not_retired(self):
         sent = []
 
         def fake_urlopen(req, timeout=None):
@@ -717,6 +717,37 @@ class StampCardLines(unittest.TestCase):
     def test_restamp_replaces_the_old_time(self):
         text = self.stamp("**Listen:** x.mp3 (2:10)\n\n**Impact:** y\n")[1]
         self.assertEqual(text, "**Listen:** x.mp3 (4:33)\n\n**Impact:** y\n")
+
+
+class RenderPreflight(unittest.TestCase):
+    """main() names a missing ffprobe up front, and reads the script as UTF-8 under any locale."""
+
+    def test_missing_ffprobe_exits_before_rendering(self):
+        which = lambda tool: None if tool == "ffprobe" else "/usr/bin/" + tool
+        with mock.patch.object(render_audio.shutil, "which", side_effect=which), \
+                mock.patch.object(render_audio, "elevenlabs_parts") as paid:
+            with self.assertRaises(SystemExit) as cm:
+                render_audio.main("unused.txt", "unused.mp3")
+        self.assertIn("ffprobe", str(cm.exception))
+        paid.assert_not_called()
+
+    def test_script_read_as_utf8_under_non_utf8_locale(self):
+        with tempfile.TemporaryDirectory() as td:
+            script = Path(td) / "script.txt"
+            script.write_text("A: So Иван said café pricing works.\nB: Right.\n", encoding="utf-8")
+            code = ("import sys; from pathlib import Path; from unittest import mock; sys.path.insert(0, sys.argv[1]); "
+                    "import render_audio as r; "
+                    "mock.patch.object(r.shutil, 'which', return_value='/usr/bin/x').start(); "
+                    "mock.patch.object(r, 'say_parts', return_value=[]).start(); "
+                    "mock.patch.object(r, 'stitch').start(); "
+                    "mock.patch.object(r, 'stamp_card', return_value='0:01').start(); "
+                    "r.main(sys.argv[2], str(Path(sys.argv[2]).with_name('x.mp3')))")
+            env = {k: v for k, v in os.environ.items() if k != "ELEVENLABS_API_KEY"}
+            env.update(LC_ALL="ru_RU.CP1251", PYTHONUTF8="0")
+            r = subprocess.run([sys.executable, "-c", code, str(SCRIPTS), str(script)], env=env,
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("from 2 turns", r.stdout)
 
 
 class StampCardLocale(unittest.TestCase):

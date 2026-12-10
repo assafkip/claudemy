@@ -92,9 +92,13 @@ def stitch(parts, tmp, out_path):
 
 
 def main(script_path, out_path):
-    if not shutil.which("ffmpeg"):
-        sys.exit("missing dependency: ffmpeg (brew install ffmpeg)")
-    turns = parse_turns(Path(script_path).read_text())
+    # ffprobe is checked here too: stamp_card calls it after the render, so a missing
+    # ffprobe used to surface as a traceback after the ElevenLabs calls were paid for.
+    for tool in ("ffmpeg", "ffprobe"):
+        if not shutil.which(tool):
+            sys.exit(f"missing dependency: {tool} (brew install ffmpeg)")
+    # utf-8 like the card: under a non-UTF-8 locale the script's non-Latin names crashed here.
+    turns = parse_turns(Path(script_path).read_text(encoding="utf-8"))
     key = os.environ.get("ELEVENLABS_API_KEY")
     if not key and not shutil.which("say"):
         sys.exit("no audio engine: set ELEVENLABS_API_KEY (or the plugin's ElevenLabs key option), or run on macOS for the built-in voices")
