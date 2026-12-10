@@ -41,7 +41,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install test dependencies
-        run: pip install beautifulsoup4
+        run: pip install beautifulsoup4==4.14.3  # pinned: a required check must not move under a PyPI release
 
       - name: Run tests
         run: python3 -m unittest discover -s tests -v
