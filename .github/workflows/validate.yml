@@ -12,9 +12,12 @@ name: validate
 # named `validate`, required on main by branch protection and pinned to the
 # GitHub Actions app. Same name as ASK_AI_consultant, so one rule reads both.
 #
-# unittest, not pytest: tests/test_scripts.py is stdlib only and names
-# `python3 -m unittest discover -s tests` as its own run command. No install
-# step means no dependency that can rot or go private and wedge every PR.
+# unittest, not pytest: tests/test_scripts.py names
+# `python3 -m unittest discover -s tests` as its own run command.
+# beautifulsoup4 is the one third-party import (scrape.py, and README names it).
+# The first run of this file left it out because the author's laptop had it
+# installed: the job died at import and ran 1 of 41 tests. A clean runner is
+# the environment the users have; the laptop is not.
 
 on:
   pull_request:
@@ -36,6 +39,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Install test dependencies
+        run: pip install beautifulsoup4
 
       - name: Run tests
         run: python3 -m unittest discover -s tests -v
