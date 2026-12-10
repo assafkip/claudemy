@@ -711,6 +711,9 @@ class FetchGuard(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertIn("percent-encoded", self.blocked(url))
 
+    def test_unparseable_url_is_blocked_not_a_crash(self):
+        self.assertIn("could not be parsed", self.blocked("http://[::1/"))
+
     def test_bad_port_is_blocked_not_a_crash(self):
         for url in ("http://example.com:abc/", "http://example.com:99999/"):
             with self.subTest(url=url):
@@ -889,6 +892,21 @@ class RenderPreflight(unittest.TestCase):
                                capture_output=True, text=True, encoding="utf-8", errors="replace")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("from 2 turns", r.stdout)
+
+
+class ScrapeSourcesLocale(unittest.TestCase):
+    """sources.json is read as UTF-8, so a non-Latin author name does not stop the scrape."""
+
+    def test_non_utf8_locale(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Path(td)
+            (ws / "sources.json").write_text(json.dumps({"authors": [{"name": "Иван café"}]}, ensure_ascii=False),
+                                             encoding="utf-8")
+            env = {k: v for k, v in os.environ.items() if k != "CLAUDEMY_BLOCKLIST"}
+            env.update(LC_ALL="ru_RU.CP1251", PYTHONUTF8="0", HOME=td)
+            r = subprocess.run([sys.executable, str(SCRIPTS / "scrape.py"), str(ws)], env=env,
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 class StampCardLocale(unittest.TestCase):

@@ -101,7 +101,12 @@ def is_public(ip):
 def check_url(url):
     """Raise BlockedUrl unless url is http(s) on a public address and not a blocked domain.
     A host that does not resolve is left for urlopen to report as unreachable."""
-    parts = urllib.parse.urlsplit(url)
+    try:
+        parts = urllib.parse.urlsplit(url)
+    except ValueError:
+        # An unbalanced IPv6 bracket or an NFKC-unsafe host raised a plain ValueError
+        # that no web-mode caller catches, so one bad url ended the whole page run.
+        raise BlockedUrl("blocked: the url could not be parsed")
     if parts.scheme not in ("http", "https"):
         raise BlockedUrl(f"blocked: only http and https are fetched, not {parts.scheme or 'no scheme'}")
     # urlsplit reads "127.0.0.1%3A8080" as a host that fails DNS here (so it was allowed),
@@ -496,7 +501,7 @@ def scrape_pages(ws, urls, min_words=150):
 
 
 def main(ws, want=""):
-    cfg = json.loads((ws / "sources.json").read_text())
+    cfg = json.loads((ws / "sources.json").read_text(encoding="utf-8"))  # non-ASCII author names crashed under a non-UTF-8 locale
     BLOCKED_DOMAINS.clear()
     BLOCKED_DOMAINS.update(load_blocklist(cfg))
     if cfg.get("pages") and want in ("", "web"):
