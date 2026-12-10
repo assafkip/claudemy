@@ -679,6 +679,22 @@ class FetchGuard(unittest.TestCase):
             scrape.check_url(url)
         return str(ctx.exception)
 
+    def test_percent_encoded_authority_is_blocked(self):
+        # urllib unquotes the authority before connecting, so this reaches 127.0.0.1:8080.
+        for url in ("http://127.0.0.1%3A8080/secret", "http://localhost%2Eexample.com/"):
+            with self.subTest(url=url):
+                self.assertIn("percent-encoded", self.blocked(url))
+
+    def test_bad_port_is_blocked_not_a_crash(self):
+        for url in ("http://example.com:abc/", "http://example.com:99999/"):
+            with self.subTest(url=url):
+                self.assertIn("port", self.blocked(url))
+
+    def test_opener_checks_redirects(self):
+        # Every other test calls check_url directly, so the redirect hook could be
+        # dropped from the opener and they would all still pass.
+        self.assertTrue(any(isinstance(h, scrape.CheckedRedirects) for h in scrape.OPENER.handlers))
+
     def test_non_http_schemes_are_blocked(self):
         for url in ("file:///etc/passwd", "ftp://example.com/x", "data:text/html,hi", "example.com/no-scheme"):
             with self.subTest(url=url):

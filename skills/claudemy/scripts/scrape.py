@@ -104,13 +104,23 @@ def check_url(url):
     parts = urllib.parse.urlsplit(url)
     if parts.scheme not in ("http", "https"):
         raise BlockedUrl(f"blocked: only http and https are fetched, not {parts.scheme or 'no scheme'}")
+    # urlsplit reads "127.0.0.1%3A8080" as a host that fails DNS here (so it was allowed),
+    # but urllib unquotes the authority before connecting and reaches 127.0.0.1:8080.
+    # No real host needs a percent sign, so refuse it rather than chase the decoding.
+    if "%" in parts.netloc:
+        raise BlockedUrl("blocked: percent-encoded characters in the host")
     host = (parts.hostname or "").rstrip(".").lower()
     if not host:
         raise BlockedUrl("blocked: no host in the url")
+    try:
+        port = parts.port
+    except ValueError:
+        # A bad port raised a plain ValueError that no web-mode caller catches.
+        raise BlockedUrl("blocked: the port in the url is not a valid number")
     if (d := blocked_domain(host)):
         raise BlockedUrl(f"blocked: {d} is on the blocklist")
     try:
-        addrs = {a[4][0] for a in socket.getaddrinfo(host, parts.port or None, proto=socket.IPPROTO_TCP)}
+        addrs = {a[4][0] for a in socket.getaddrinfo(host, port or None, proto=socket.IPPROTO_TCP)}
     except (socket.gaierror, UnicodeError):
         return
     private = sorted(a for a in addrs if not is_public(a))

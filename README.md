@@ -65,7 +65,7 @@ Then ask for any topic: `teach me <topic>`.
 
 ## Blocking sites
 
-The scraper fetches only `http` and `https` pages on public addresses, and checks every redirect too: a page can never send it to `localhost`, your home or office network, or a cloud metadata address. To keep particular sites out of your courses, list them one domain per line in `~/.config/claudemy/blocklist.txt` (or a file named by `CLAUDEMY_BLOCKLIST`), or under `"blocklist"` in a class's `sources.json`. A domain blocks its subdomains too, and `#` starts a comment. Blocked pages are named in the run's report, like any other page that was not saved.
+The scraper fetches only `http` and `https` pages on public addresses, and checks every redirect too, so a page cannot simply point it at `localhost`, your home or office network, or a cloud metadata address. The check resolves the name once before fetching, so a site that changes its DNS answer between the check and the fetch (DNS rebinding) is not covered. To keep particular sites out of your courses, list them one domain per line in `~/.config/claudemy/blocklist.txt` (or a file named by `CLAUDEMY_BLOCKLIST`), or under `"blocklist"` in a class's `sources.json`. A domain blocks its subdomains too, and `#` starts a comment. Blocked pages are named in the run's report, like any other page that was not saved.
 
 Voices can be changed with `CLAUDEMY_VOICE_A` / `CLAUDEMY_VOICE_B` (ElevenLabs voice ids) or `CLAUDEMY_SAY_A` / `CLAUDEMY_SAY_B` (macOS voices).
 
