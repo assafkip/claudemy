@@ -1,0 +1,47 @@
+name: validate
+
+# WHY THIS EXISTS (ASK-6800). Until this file, claudemy had no CI and no branch
+# protection. The fleet merge gate (kipi-system merge-bypass-gate.py) allows a
+# merge only when GitHub holds it behind a required check, or when the PR head
+# has a local green receipt from verify.sh. This repo had neither, and GitHub
+# refuses `gh pr merge --auto` on an unprotected branch. So PRs #15, #16 and #19
+# sat tested green with no permitted way to merge, while #19 carried a hard
+# deadline (ElevenLabs drops the old default voice IDs on 2026-12-31).
+#
+# The fix is the contract the gate already trusts on the client repos: a job
+# named `validate`, required on main by branch protection and pinned to the
+# GitHub Actions app. Same name as ASK_AI_consultant, so one rule reads both.
+#
+# unittest, not pytest: tests/test_scripts.py names
+# `python3 -m unittest discover -s tests` as its own run command.
+# beautifulsoup4 is the one third-party import (scrape.py, and README names it).
+# The first run of this file left it out because the author's laptop had it
+# installed: the job died at import and ran 1 of 41 tests. A clean runner is
+# the environment the users have; the laptop is not.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: pip install beautifulsoup4==4.14.3  # pinned: a required check must not move under a PyPI release
+
+      - name: Run tests
+        run: python3 -m unittest discover -s tests -v
